@@ -46,17 +46,53 @@ public class FlightService {
     public Long book(Long flightId, User user) {
         Flight flight = flightRepository.findById(flightId)
                 .orElseThrow(() -> new RuntimeException("Flight not found: " + flightId));
+
         if (flight.getAvailableSeats() <= 0) {
             throw new RuntimeException("No available seats");
         }
+
+        if (flight.getEstArrivalTime().isBefore(LocalDateTime.now())) {
+            throw new RuntimeException("Cannot book a past flight");
+        }
+        if (flight.getEstDepartureTime().isBefore(LocalDateTime.now())) {
+            throw new RuntimeException("Flight is already in transit");
+        }
+
+        List<Booking> userBookings = bookingRepository.findByCustomer(user);
+        for (Booking existing : userBookings) {
+            Flight existingFlight = existing.getFlight();
+            boolean overlaps = flight.getEstDepartureTime().isBefore(existingFlight.getEstArrivalTime())
+                    && flight.getEstArrivalTime().isAfter(existingFlight.getEstDepartureTime());
+            if (overlaps) {
+                throw new RuntimeException("Flight overlaps with an existing booking");
+            }
+        }
+
         flight.setAvailableSeats(flight.getAvailableSeats() - 1);
         flightRepository.save(flight);
 
         Booking booking = new Booking();
         booking.setFlight(flight);
         booking.setCustomer(user);
-        booking.setBookingDate(LocalDateTime.now());
-        return bookingRepository.save(booking).getId();
+        booking.setBookingDate(LocalDateTime.now().withNano(0));
+        Booking saved = bookingRepository.save(booking);
+
+        // Guardar archivo de confirmación DESPUÉS de guardar para tener el ID
+        try {
+            String filename = "C:\\Users\\HP\\Documents\\GitHub\\-cs2031-2026-1-week07-tester\\flight_booking_email_" + saved.getId() + ".txt";
+            java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
+            String content = "bookingDate: " + saved.getBookingDate().format(fmt) + "\n" +
+                    "customerFirstName: " + user.getFirstName() + "\n" +
+                    "customerLastName: " + user.getLastName() + "\n" +
+                    "flightNumber: " + flight.getFlightNumber() + "\n" +
+                    "estDepartureTime: " + flight.getEstDepartureTime().format(fmt) + "\n" +
+                    "estArrivalTime: " + flight.getEstArrivalTime().format(fmt) + "\n";
+            java.nio.file.Files.writeString(java.nio.file.Path.of(filename), content);
+        } catch (Exception e) {
+            System.err.println("ERROR ESCRIBIENDO ARCHIVO: " + e.getMessage());
+        }
+
+        return saved.getId();
     }
 
     public ResponseFlightDTO findById(Long id) {

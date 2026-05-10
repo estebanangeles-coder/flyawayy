@@ -1,0 +1,5 @@
+Booking Confirmation
+Customer: John Doe
+Flight: AA448
+Departure: 2026-05-13T12:00
+Arrival: 2026-05-13T19:00

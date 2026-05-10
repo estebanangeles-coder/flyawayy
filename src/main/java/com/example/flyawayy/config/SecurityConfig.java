@@ -46,6 +46,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers("/flights/create").permitAll()
+                        .requestMatchers("/flights/create-many").permitAll()
                         .requestMatchers("/flights/search").permitAll()
                         .requestMatchers("/users/**").permitAll()
                         .requestMatchers("/cleanup").permitAll()

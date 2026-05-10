@@ -44,4 +44,13 @@ public class FlightController {
     public ResponseEntity<ResponseFlightDTO> getById(@PathVariable Long id) {
         return ResponseEntity.ok(flightService.findById(id));
     }
+
+    @PostMapping("/create-many")
+    public ResponseEntity<List<ResponseFlightDTO>> createMany(@RequestBody Map<String, List<RequestFlightDTO>> body) {
+        List<RequestFlightDTO> inputs = body.get("inputs");
+        List<ResponseFlightDTO> results = inputs.stream()
+                .map(flightService::create)
+                .toList();
+        return ResponseEntity.status(HttpStatus.CREATED).body(results);
+    }
 }
